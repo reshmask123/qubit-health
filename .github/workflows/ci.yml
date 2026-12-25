@@ -1,0 +1,35 @@
+name: Quality gates
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Type and lint checks
+        run: npm run lint
+      - name: Algorithm, database and API integration tests
+        run: npm test
+      - name: Frontend and backend build
+        run: npm run build
+      - name: Install browser for integration checks
+        run: npx playwright install --with-deps chromium
+      - name: Browser and real-data end-to-end tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-report
+          path: playwright-report/
+      - name: Dependency security check
+        run: npm audit --audit-level=moderate

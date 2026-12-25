@@ -1,0 +1,139 @@
+# Implementation & verification report
+
+## Delivery status
+
+A working local research application is implemented. This is a **research
+release**, not a clinically validated or production-certified medical service.
+
+| Area | Status |
+|---|---|
+| React/Vite/TypeScript/Tailwind interface | Implemented; responsive desktop, tablet and mobile |
+| Landing, dashboard, datasets, workbench, circuit lab | Functional |
+| Comparison, explanations, held-out demonstration, history, reports, methods | Functional |
+| Express API, input validation, upload/compute limits, rate limits, CORS | Implemented and tested |
+| SQLite datasets, experiment records, reruns and deletion | Implemented and tested |
+| Logistic regression, RBF SVM, random forest | Genuine algorithms; deterministic training tests |
+| Quantum kernel SVM, variational classifier | Implemented using the local state-vector simulator |
+| Joint hybrid encoder/circuit/output learning | Implemented; encoder and quantum parameter updates tested |
+| Quantum gates, probabilities, expectations, depth, noise | Implemented; Bell-state and numerical derivative tests |
+| Shared holdout and fold-local five-fold evaluation | Implemented; split disjointness and coverage tested |
+| Explanations, circuit/feature journey, fixed-model noise sweeps | Implemented; not labeled SHAP |
+| CSV / JSON / printable research reports | Implemented; real CSV download tested in Chromium |
+| GitHub Actions | Workflow prepared; hosted execution pending repository push |
+| Vercel / Render | Configurations prepared; not provisioned |
+| GitHub remote and public URLs | **Not configured / not deployed** |
+
+## Verification
+
+Checks have been run locally on Windows using portable Node 24.13.0:
+
+- Strict TypeScript client/backend checks pass.
+- **23 automated algorithm, preprocessing, database and HTTP/worker integration
+  tests pass.**
+- Five Chromium end-to-end tests pass: navigation/architecture/empty state,
+  mobile/tablet overflow, gate editing/simulation/noise, real API error feedback,
+  and actual WDBC six-model training → analysis → explanations → CSV export →
+  rerun settings.
+- Client production build and backend TypeScript compilation pass.
+- A clean `npm ci` succeeds. An initial transient OneDrive/Windows dependency
+  file lock was resolved by retrying the clean install; no user files were
+  deleted or synchronization settings changed.
+- Dependency audit found zero vulnerabilities after updating the CSV parser to a
+  patched version.
+- Real browser screenshots are included in `docs/screenshots/`. The screenshot
+  benchmark uses 80 WDBC rows, seed 123 and two epochs; it is a separate run from
+  the 120-row example below.
+- All three allowlisted dataset sources were downloaded and parsed successfully:
+  WDBC 569 × 30, Cleveland 303 × 13 (six missing entries), Pima 768 × 8
+  (652 physiological zero placeholders marked missing).
+- The compiled backend and built frontend preview were also started together.
+  The frontend proxy health check succeeds and a compiled-worker three-model
+  WDBC benchmark completed with the same seed-42 classification metrics.
+- A test exposed a deletion race just after worker completion. The API now checks
+  the persisted job status, rather than the child process's brief shutdown state,
+  before allowing deletion; the corrected integration test passes.
+- Automated Lighthouse auditing through the desktop tool was unavailable.
+  Keyboard focus styling, reduced-motion support and responsive browser tests
+  are present; this is not a claim of a complete accessibility certification.
+
+Public deployments have **not** been verified. Local test success does not imply
+successful GitHub Actions execution, Linux hosting or a public service.
+
+## Example measured experiment
+
+This table records a real local experiment, not hardcoded application output:
+
+- Dataset: Wisconsin Diagnostic Breast Cancer.
+- Version: `d606af411f3e5be8a317a5a8b652b425aaf0ff38ca683d5327ffff94c3695f4a`.
+- Seed: 42; 120 samples; 90 training / 30 holdout.
+- Six selected features, no PCA, four qubits, one layer, eight epochs.
+- Five-fold cross-validation runs within the training partition.
+
+| Model | Holdout accuracy | Holdout ROC-AUC |
+|---|---:|---:|
+| Logistic regression | 96.7% | 1.000 |
+| RBF SVM | 93.3% | 0.995 |
+| Random forest | 96.7% | 0.995 |
+| Quantum kernel SVM | 93.3% | 0.976 |
+| Variational quantum classifier | 60.0% | 0.694 |
+| Hybrid neural–quantum | 93.3% | 0.995 |
+
+The hybrid and quantum-kernel models were 3.33 percentage points below the
+logistic baseline in this run. This small, single-seed holdout is **not** evidence
+of a general classical or quantum advantage. Different seeds and training
+budgets produce different outcomes; the application displays measured results.
+
+## Local operation
+
+Normal Node installation:
+
+```sh
+npm ci
+npm run dev
+```
+
+This workspace's temporary portable tooling:
+
+```powershell
+$env:PATH = "$env:LOCALAPPDATA\Temp\opencode\node-v24.13.0-win-x64;$env:LOCALAPPDATA\Temp\opencode\mingit\cmd;$env:PATH"
+npm.cmd run dev
+```
+
+- Development / local preview: `http://localhost:5173`.
+- API health: `http://localhost:4000/api/health`.
+- Production build: `npm run build`; local built preview: `npm run preview`.
+- Full test commands and browser installation instructions are in `README.md`.
+
+## Unresolved / intentionally unavailable
+
+1. **Publishing authorization:** no GitHub owner, repository URL, owner Git
+   identity or cloud account access was provided. Git is local on `main`;
+   no credentials were requested or embedded. No remote push was attempted.
+2. **Paid infrastructure approval:** Render SQLite persistence requires the
+   configured paid compute and disk, or a separately implemented database
+   adapter. No paid resources were created. See deployment cost notes.
+3. **Unavailable methods:** gradient boosting and actual SHAP are explicitly
+   unavailable, rather than replaced by fabricated equivalents.
+4. **Research limitations:** historical small cohorts; integer-coded categorical
+   features treated continuously; one split, no nested tuning; simplified SMO
+   can hit its sweep budget; uncalibrated probabilities; one-repeat permutation
+   importance; non-additive replacement effects; ideal expectations and a
+   single global depolarizing channel.
+5. **Operational scope:** one training slot; six-qubit/300-sample budgets;
+   single-instance SQLite; no multi-user accounts, regulated audit, data-retention
+   automation, high availability, managed backups or clinical workflow.
+6. **Environment notes:** Node's SQLite API currently emits an experimental
+   warning. Pure-JavaScript TensorFlow is deliberately used for portability;
+   its native-backend performance suggestion is not an application error.
+7. **Clinical scope:** no real hardware, stage-specific cancer detection,
+   prospective validation, clinical calibration, diagnosis or treatment advice.
+
+## Repository & deployment URLs
+
+- GitHub: **pending owner confirmation and authorization**.
+- Public frontend: **not deployed**.
+- Public backend: **not deployed**.
+
+Follow `docs/DEPLOYMENT.md` for official browser-based GitHub authentication,
+repository reuse/creation, cost approval, hosting configuration and the required
+post-deployment verification checklist.

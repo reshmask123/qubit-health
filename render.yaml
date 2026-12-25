@@ -1,0 +1,30 @@
+# PREPARATION ONLY. Do not provision without the owner's authorization.
+# Starter compute and persistent disk are PAID resources; review current pricing first.
+services:
+  - type: web
+    name: qubithealth-api
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build -w server
+    startCommand: node server/dist/index.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WORKSPACE_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/qubithealth.sqlite
+      - key: DATASET_CACHE
+        value: /var/data/datasets
+    disk:
+      name: qubithealth-data
+      mountPath: /var/data
+      sizeGB: 1
