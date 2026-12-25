@@ -118,12 +118,15 @@ Inter and IBM Plex Mono are self-hosted through OFL-licensed font packages.
 - [Architecture and mathematical methods](docs/ARCHITECTURE.md)
 - [REST API](docs/API.md)
 - [GitHub and deployment handoff](docs/DEPLOYMENT.md)
+- [Free deployment options and approval checklist](docs/FREE_DEPLOYMENT_OPTIONS.md)
 - [Implementation and verification report](docs/IMPLEMENTATION_REPORT.md)
 
 No GitHub push or public cloud deployment is implied by the configuration files.
 Owner authorization, GitHub browser authentication and cloud account access are
-required. The disk-backed Render configuration uses paid resources; get cost
-approval first. Never use ephemeral SQLite storage and claim durable history.
+required. The owner has prohibited paid hosting/storage: **do not apply the
+disk-backed paid `render.yaml` blueprint**. See the free deployment options;
+durable free hosting requires a tested remote database adapter. Never use
+ephemeral SQLite storage and claim durable history.
 
 ## Privacy and security scope
 

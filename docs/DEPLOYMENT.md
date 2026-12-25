@@ -25,11 +25,15 @@ $env:PATH = "$env:LOCALAPPDATA\Temp\opencode\node-v24.13.0-win-x64;$env:LOCALAPP
 npm.cmd run dev
 ```
 
-## GitHub — requires owner decision and authorization
+## GitHub — authorized existing destination
 
-No repository owner, remote or Git identity was preconfigured in the empty
-workspace. Local generated commits use the clearly identified build-agent
-identity, not an invented owner identity. Do not force-push or replace history.
+The owner authorized connecting and pushing `main` to
+https://github.com/reshmask123/qubit-health. The existing public repository was
+verified empty before connecting it as `origin`; no duplicate was created.
+Publishing requires completion of the official GitHub CLI browser authentication
+flow. Check the implementation report for the latest push/verification status.
+Local generated commits use the clearly identified build-agent identity, not an
+invented owner identity. Do not force-push or replace history.
 
 Install the official [GitHub CLI](https://cli.github.com/) if needed. Authenticate
 in the official browser flow:
@@ -55,6 +59,10 @@ to require the `verify` CI job. Local passing checks are not proof that hosted
 GitHub Actions has run; verify the first workflow run after pushing.
 
 ## Render backend — persistent disk is a paid resource
+
+**Current owner instruction: no paid hosting or storage. Do not apply the paid
+blueprint below.** Free alternatives and their required adapter work are
+documented in `FREE_DEPLOYMENT_OPTIONS.md`; deployment needs separate approval.
 
 `render.yaml` prepares **Starter compute plus a 1 GB persistent disk**. Both can
 incur recurring charges; obtain authorization and check current

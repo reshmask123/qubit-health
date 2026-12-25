@@ -21,7 +21,7 @@ release**, not a clinically validated or production-certified medical service.
 | CSV / JSON / printable research reports | Implemented; real CSV download tested in Chromium |
 | GitHub Actions | Workflow prepared; hosted execution pending repository push |
 | Vercel / Render | Configurations prepared; not provisioned |
-| GitHub remote and public URLs | **Not configured / not deployed** |
+| GitHub remote and public URLs | Existing `reshmask123/qubit-health` connected with owner authorization; push pending browser authentication. App not publicly deployed. |
 
 ## Verification
 
@@ -115,12 +115,15 @@ npm.cmd run dev
 
 ## Unresolved / intentionally unavailable
 
-1. **Publishing authorization:** no GitHub owner, repository URL, owner Git
-   identity or cloud account access was provided. Git is local on `main`;
-   no credentials were requested or embedded. No remote push was attempted.
-2. **Paid infrastructure approval:** Render SQLite persistence requires the
-   configured paid compute and disk, or a separately implemented database
-   adapter. No paid resources were created. See deployment cost notes.
+1. **GitHub authentication:** owner authorized pushing to the existing
+   https://github.com/reshmask123/qubit-health repository, which was verified
+   empty before connection. Browser authentication is pending; no push is
+   claimed yet. Tracked files and all local commits passed forbidden-path and
+   credential-pattern scans (these are checks, not a guarantee of perfect detection).
+2. **Free-only deployment:** owner expressly prohibited paid hosting/storage.
+   The prepared paid Render disk blueprint must not be applied. A free backend
+   needs an approved remote database and tested async store adapter for durable
+   history. No cloud resources have been created; see `FREE_DEPLOYMENT_OPTIONS.md`.
 3. **Explanation scope:** exact interventional linear SHAP is implemented for
    logistic log-odds only. Nonlinear-model and probability-scale SHAP remain
    unavailable rather than being replaced by mislabeled perturbation effects.
@@ -140,7 +143,8 @@ npm.cmd run dev
 
 ## Repository & deployment URLs
 
-- GitHub: **pending owner confirmation and authorization**.
+- GitHub destination: https://github.com/reshmask123/qubit-health — authorized
+  and connected; push/remote content verification pending browser authentication.
 - Public frontend: **not deployed**.
 - Public backend: **not deployed**.
 

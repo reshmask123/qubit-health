@@ -11,4 +11,8 @@ coverage/
 playwright-report/
 test-results/
 *.log
+.git-credentials
+*.pem
+*.p12
+*.key
 .DS_Store
