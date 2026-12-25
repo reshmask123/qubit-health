@@ -12,12 +12,12 @@ release**, not a clinically validated or production-certified medical service.
 | Comparison, explanations, held-out demonstration, history, reports, methods | Functional |
 | Express API, input validation, upload/compute limits, rate limits, CORS | Implemented and tested |
 | SQLite datasets, experiment records, reruns and deletion | Implemented and tested |
-| Logistic regression, RBF SVM, random forest | Genuine algorithms; deterministic training tests |
+| Logistic regression, RBF SVM, random forest, gradient boosting | Genuine algorithms; deterministic training and boosting loss-reduction tests |
 | Quantum kernel SVM, variational classifier | Implemented using the local state-vector simulator |
 | Joint hybrid encoder/circuit/output learning | Implemented; encoder and quantum parameter updates tested |
 | Quantum gates, probabilities, expectations, depth, noise | Implemented; Bell-state and numerical derivative tests |
 | Shared holdout and fold-local five-fold evaluation | Implemented; split disjointness and coverage tested |
-| Explanations, circuit/feature journey, fixed-model noise sweeps | Implemented; not labeled SHAP |
+| Explanations, trained feature journey, fixed-model noise sweeps | Exact linear log-odds SHAP for logistic; other explanations explicitly not SHAP |
 | CSV / JSON / printable research reports | Implemented; real CSV download tested in Chromium |
 | GitHub Actions | Workflow prepared; hosted execution pending repository push |
 | Vercel / Render | Configurations prepared; not provisioned |
@@ -28,11 +28,11 @@ release**, not a clinically validated or production-certified medical service.
 Checks have been run locally on Windows using portable Node 24.13.0:
 
 - Strict TypeScript client/backend checks pass.
-- **23 automated algorithm, preprocessing, database and HTTP/worker integration
+- **32 automated algorithm, preprocessing, database and HTTP/worker integration
   tests pass.**
 - Five Chromium end-to-end tests pass: navigation/architecture/empty state,
   mobile/tablet overflow, gate editing/simulation/noise, real API error feedback,
-  and actual WDBC six-model training → analysis → explanations → CSV export →
+  and actual WDBC seven-model training → trained hybrid journey → explanations → CSV export →
   rerun settings.
 - Client production build and backend TypeScript compilation pass.
 - A clean `npm ci` succeeds. An initial transient OneDrive/Windows dependency
@@ -41,14 +41,22 @@ Checks have been run locally on Windows using portable Node 24.13.0:
 - Dependency audit found zero vulnerabilities after updating the CSV parser to a
   patched version.
 - Real browser screenshots are included in `docs/screenshots/`. The screenshot
-  benchmark uses 80 WDBC rows, seed 123 and two epochs; it is a separate run from
+  benchmark uses seven models on 80 WDBC rows, seed 123 and two epochs; it is a separate run from
   the 120-row example below.
 - All three allowlisted dataset sources were downloaded and parsed successfully:
   WDBC 569 × 30, Cleveland 303 × 13 (six missing entries), Pima 768 × 8
   (652 physiological zero placeholders marked missing).
 - The compiled backend and built frontend preview were also started together.
-  The frontend proxy health check succeeds and a compiled-worker three-model
-  WDBC benchmark completed with the same seed-42 classification metrics.
+  The frontend proxy health check succeeds and a compiled-worker seven-model
+  WDBC benchmark completed with the seed-42 classification metrics below.
+- Exact logistic log-odds SHAP is checked against exhaustive coalition enumeration.
+  The real WDBC run's maximum additivity residual was 1.78 × 10⁻¹⁵.
+- Feature journey replay tests match the actual hybrid output-layer probability
+  and quantum SVM support-vector decision to the recorded holdout prediction.
+- Worker protocol tests cover completion/exit races, failed startup, result-less
+  clean exit, timeout, immediate slot release and graceful shutdown.
+- HTTP handling distinguishes 400 validation, 409 busy, 413 size, 502 source and
+  sanitized 500 errors. No internal paths/stacks are returned for unexpected errors.
 - A test exposed a deletion race just after worker completion. The API now checks
   the persisted job status, rather than the child process's brief shutdown state,
   before allowing deletion; the corrected integration test passes.
@@ -74,6 +82,7 @@ This table records a real local experiment, not hardcoded application output:
 | Logistic regression | 96.7% | 1.000 |
 | RBF SVM | 93.3% | 0.995 |
 | Random forest | 96.7% | 0.995 |
+| Gradient boosted trees | 96.7% | 1.000 |
 | Quantum kernel SVM | 93.3% | 0.976 |
 | Variational quantum classifier | 60.0% | 0.694 |
 | Hybrid neural–quantum | 93.3% | 0.995 |
@@ -112,8 +121,9 @@ npm.cmd run dev
 2. **Paid infrastructure approval:** Render SQLite persistence requires the
    configured paid compute and disk, or a separately implemented database
    adapter. No paid resources were created. See deployment cost notes.
-3. **Unavailable methods:** gradient boosting and actual SHAP are explicitly
-   unavailable, rather than replaced by fabricated equivalents.
+3. **Explanation scope:** exact interventional linear SHAP is implemented for
+   logistic log-odds only. Nonlinear-model and probability-scale SHAP remain
+   unavailable rather than being replaced by mislabeled perturbation effects.
 4. **Research limitations:** historical small cohorts; integer-coded categorical
    features treated continuously; one split, no nested tuning; simplified SMO
    can hit its sweep budget; uncalibrated probabilities; one-repeat permutation

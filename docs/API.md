@@ -19,7 +19,7 @@ configured, all routes except health require `X-Workspace-Key`.
 | POST | `/quantum/simulate` | `{qubits,noise,gates}`; complex ideal state, noisy probabilities, Z expectations, depth and norm |
 | POST | `/quantum/noise` | Same circuit; fixed seven-level noise sweep from 0 to 1 |
 | POST | `/research/predict` | `{experimentId,sampleIndex}`; saved actual predictions for a held-out sample |
-| POST | `/explain` | Same request; mean-replacement effects and permutation importance; explicitly not SHAP |
+| POST | `/explain` | Same request; alternative perturbation effects plus exact linear log-odds SHAP for logistic results when supported |
 | GET | `/reports/:id?format=csv` | Download actual benchmark table |
 | GET | `/reports/:id` | Download full JSON experiment, parameters and explanations |
 
@@ -37,13 +37,21 @@ configured, all routes except health require `X-Workspace-Key`.
   "learningRate": 0.03,
   "noise": 0,
   "trees": 20,
-  "models": ["logistic", "svm", "forest", "quantum-kernel", "vqc", "hybrid"]
+  "models": ["logistic", "svm", "forest", "boosting", "quantum-kernel", "vqc", "hybrid"]
 }
 ```
 
 Add optional `datasetVersion` (SHA-256) on a rerun to reject changed data.
 Budgets: 40–300 samples, 4–6 model qubits, 1–2 layers, 1–30 epochs, 1–30 selected
 features, PCA 0–6, 5–60 trees, holdout 0.15–0.40, noise 0–1.
+The `trees` field controls both forest and boosting estimator counts.
+Boosting uses `learningRate` as shrinkage, fixed depth two and L2=1.
+
+Each completed model result contains `featureJourney`, tracing actual trained
+parameters for the first holdout sample. Logistic samples also include
+`linearShap` (scale: `log-odds`), while `linearShapImportance` contains global
+holdout mean absolute log-odds contributions. No probability-scale SHAP is
+implied. Older saved records may lack these new fields and can be rerun.
 
 Circuit example (the lab permits 1–6 qubits, up to 100 gates):
 
@@ -60,8 +68,10 @@ Circuit example (the lab permits 1–6 qubits, up to 100 gates):
 ```
 
 Responses use `{error:"actionable message"}` for errors. Validation errors return
-400, key failures 401, missing records 404, running deletion 409 and rate limits
-429. General JSON body limit is 128 KB; CSV upload limit is 2 MB. Rate limit is
+400, key failures 401, missing records 404, busy training/running deletion 409,
+oversized bodies/files 413 and rate limits 429. Upstream dataset failures return
+502; unexpected internal failures return a sanitized 500 without paths/stacks.
+General JSON body limit is 128 KB; CSV upload limit is 2 MB. Rate limit is
 180 requests/minute/client. There is one experiment slot, with a ten-minute
 timeout. Cross-origin browser requests are allowlisted via `CORS_ORIGINS`.
 No external AI inference service is called.

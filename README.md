@@ -43,7 +43,8 @@ npm start       # compiled backend; serve client/dist with Vercel or static host
 - WDBC, processed Cleveland heart disease and historical Pima dataset importers;
   numeric binary-target CSV validation, missingness, previews and correlation.
 - Training-only mean imputation, scaling, supervised feature ranking and PCA.
-- TensorFlow.js logistic regression, RBF SVM (SMO), randomized bootstrap CART.
+- TensorFlow.js logistic regression, RBF SVM (SMO), randomized bootstrap CART,
+  and genuine logistic gradient boosting with regularized Newton trees.
 - Quantum fidelity-kernel SVM and parameter-shift variational classifier.
 - **Jointly trainable hybrid** dense encoder, RY/RZ/CNOT circuit, measurement
   head and classical skip features—not a classical model relabeled quantum.
@@ -53,14 +54,17 @@ npm start       # compiled backend; serve client/dist with Vercel or static host
   sensitivity, specificity, F1, tie-aware ROC-AUC, confusion matrices, false
   classification rates, timing, simulator-call costs and CV variability.
 - Fixed-model classification noise sweeps, descriptive quantum advantage
-  assessments, numeric feature journey and explicitly qualified explanations.
+  assessments, actual trained-model feature journeys and qualified explanations.
+- Exact interventional linear SHAP for logistic **log-odds**, verified against
+  explicit Shapley coalition enumeration. Other models retain separately labeled
+  permutation and training-mean replacement explanations.
 - Saved held-out benchmark sample demonstrations, SQLite experiment history,
   version-checked reruns, deletion, CSV/full JSON export and printable reports.
 - Validated REST API, upload/body/compute limits, secure CORS, rate limiting,
   optional workspace key, isolated training workers and actual progress updates.
 - Automated tests, CI workflow and Vercel/Render deployment preparation.
 
-**Explicitly unavailable:** gradient boosting, actual SHAP, real quantum hardware,
+**Explicitly unavailable:** nonlinear-model/probability-scale SHAP, real quantum hardware,
 clinical calibration, realistic gate-level noise and multi-user accounts.
 
 ## Interface
@@ -84,7 +88,7 @@ server/src/
   ml/                      Classical, quantum and hybrid classifiers
   quantum/                 Complex state-vector simulation
   evaluation/              Metrics and empirical ROC
-  explainability/          Permutation and training-mean replacement effects
+  explainability/          Exact linear log-odds SHAP and alternative perturbation methods
   middleware/              Request validation and computational budgets
   database/                SQLite persistence
 datasets/                  Source attribution; local cache excluded from Git
@@ -103,7 +107,8 @@ Small historical cohorts, continuous encoding of categorical variables, a
 single split, short training budgets, uncalibrated probabilities and simplified
 global noise materially limit conclusions. This is not an independent clinical
 validation study. Timing on a CPU simulator cannot establish hardware speedup.
-Importance measures are non-causal and are **not SHAP**.
+All explanations are non-causal. Only the logistic linear log-odds method is
+exact SHAP; replacement effects and permutation importance are **not SHAP**.
 
 Source details and license caveats: [dataset attribution](datasets/README.md).
 Inter and IBM Plex Mono are self-hosted through OFL-licensed font packages.

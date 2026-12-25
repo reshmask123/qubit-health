@@ -9,7 +9,7 @@ flowchart LR
   Loader --> UCI[Public sources]
   API --> Worker[Isolated Node child process]
   Worker --> PP[Fold-local preprocessing]
-  PP --> Classical[TF.js logistic / RBF SVM / CART forest]
+  PP --> Classical[Logistic / RBF SVM / forest / gradient boosting]
   PP --> Quantum[Fidelity SVM / variational classifier]
   PP --> Hybrid[Joint neural encoder + variational circuit + skip head]
   Classical --> Eval[Holdout / five-fold CV / ROC / perturbation / noise]
@@ -30,11 +30,19 @@ flowchart LR
 - `ml/classical.ts`: TensorFlow.js logistic regression; binary soft-margin SVM
   using simplified SMO (C=1, RBF γ=1/d); bootstrap/random-feature CART forest.
 - `ml/quantum.ts`: VQC and jointly trained hybrid dense encoder/circuit/head.
+- `ml/boosting.ts`: sequential binary-logistic Newton boosting, depth-two trees,
+  minimum three rows per leaf, L2=1 and configurable shrinkage/estimator count.
 - `quantum/simulator.ts`: complex pure-state representation, H/RY/RZ/CNOT,
   exact probability/expectation evaluation, fidelity, global depolarization.
 - `evaluation/metrics.ts`: confusion metrics and tie-aware empirical ROC-AUC.
 - `explainability/perturbation.ts`: held-out permutation importance and individual
   training-mean replacement effects, kept separate from model training.
+- `explainability/linear-shap.ts`: exact interventional Shapley values for
+  logistic regression's linear log-odds function, not sigmoid probabilities.
+- `services/journey.ts`: traces each actual fitted model's first holdout sample.
+  Hybrid traces include the trained encoder, angles, gates, expectations, skip
+  features and output logit. Kernel traces expose support-vector overlaps rather
+  than implying that Z expectations are the SVM inputs.
 - `database/store.ts`: parameterized SQLite access and persistence.
 
 ## Scientific protocol
@@ -48,7 +56,9 @@ flowchart LR
 6. Compute fold metrics, then fit one final pipeline/model on all training rows.
 7. Compute untouched holdout metrics, ROC, measured fit/inference wall time.
 8. Explain using held-out permutation accuracy reduction (one repeat) and
-   per-sample one-feature replacement with the training mean.
+   per-sample one-feature replacement with the training mean. For logistic
+   regression additionally compute exact interventional linear log-odds SHAP
+   against the training-set background means.
 9. Apply an inference-only noise sweep with trained parameters held fixed.
 10. Compare quantum/hybrid holdout accuracy with the selected classical baseline.
     The baseline is logistic regression if selected, otherwise the first selected
@@ -84,15 +94,34 @@ kernel's expressivity. SVM outputs use a training-only sigmoid score mapping,
 not cross-validated clinical calibration. Simplified SMO may exhaust its sweep
 budget; solver status is saved in model details.
 
+## Exact linear SHAP
+
+For the linear log-odds function `f(x)=b+Σ w_j x_j`, define the interventional
+game `v(S)=E[f(x_S,X_notS)]` with the fitted training background. Every marginal
+contribution of feature j is `w_j(x_j−E[X_j])`, independent of coalition S.
+Therefore its exact Shapley value is `φ_j=w_j(x_j−E[X_j])`, with baseline
+`b+Σ w_j E[X_j]`. Baseline plus contributions reconstructs the log-odds, **not
+the probability**. Tests compare this analytic result with explicit enumeration
+of every coalition. PCA axes are labeled PC1, PC2, etc.; they are not presented
+as original biomedical feature attributions. Conditional and nonlinear SHAP are
+not implemented. Alternative perturbation methods remain explicitly not SHAP.
+
 ## Persistence & jobs
 
 The parent owns SQLite and accepts one concurrent experiment. An isolated child
 does computation and emits real fold-level progress via IPC. It is terminated
 after ten minutes. A server restart marks incomplete records failed with a
 rerun message. Completed records include split indices, fold membership, config,
-training parameters, explanations, timings, metrics and circuit illustration.
+training parameters, explanations, timings, metrics and actual per-model circuit
+traces. Older illustrative-only records are identified in the UI and must be
+rerun to generate the trained trace.
 Held-out predictions are saved outputs of actual fitted models; demonstration
 requests never accept arbitrary patient measurements or generate new scores.
+
+Completion releases the training slot immediately; late exit messages cannot
+overwrite a completed job. Exit without a result, startup/IPC failure and
+timeouts persist failed records. Graceful shutdown terminates active work and
+saves its reproducible configuration before closing SQLite.
 
 SQLite is a single-instance research-store choice, not a horizontally scalable
 multi-tenant database. The optional shared workspace key restricts access but is
@@ -101,6 +130,6 @@ persistent disk. Use managed PostgreSQL and per-user auth before multi-user use.
 
 ## Intentionally unavailable
 
-Gradient boosting, actual SHAP, real quantum hardware, finite-shot simulation,
+Nonlinear-model and probability-scale SHAP, real quantum hardware, finite-shot simulation,
 realistic gate-level noise, clinical calibration, disease-stage prediction,
 multi-tenant accounts and validated patient diagnosis.
