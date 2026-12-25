@@ -55,7 +55,9 @@ export class Experiments {
       }
     });
     worker.on('error', () => cancel('Training process failed to start or communicate. Check backend logs.'));
-    worker.on('exit', code => {
+    // Exit can precede delivery of a buffered final IPC record. Only decide
+    // that a result is missing after the process's channels have closed.
+    worker.on('close', code => {
       if (!settled) fail(`Training process exited (${code ?? 'signal'}) without returning a result. Retry with a smaller budget.`);
     });
     worker.send({ dataset, config }, error => { if (error && !settled) cancel('Training process could not receive the experiment configuration.'); });

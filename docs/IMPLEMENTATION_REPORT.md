@@ -28,7 +28,7 @@ release**, not a clinically validated or production-certified medical service.
 Checks have been run locally on Windows using portable Node 24.13.0:
 
 - Strict TypeScript client/backend checks pass.
-- **32 automated algorithm, preprocessing, database and HTTP/worker integration
+- **34 automated algorithm, preprocessing, database and HTTP/worker integration
   tests pass.**
 - Five Chromium end-to-end tests pass: navigation/architecture/empty state,
   mobile/tablet overflow, gate editing/simulation/noise, real API error feedback,
@@ -54,7 +54,9 @@ Checks have been run locally on Windows using portable Node 24.13.0:
 - Feature journey replay tests match the actual hybrid output-layer probability
   and quantum SVM support-vector decision to the recorded holdout prediction.
 - Worker protocol tests cover completion/exit races, failed startup, result-less
-  clean exit, timeout, immediate slot release and graceful shutdown.
+  clean exit, timeout, immediate slot release and graceful shutdown. A real
+  seven-model numerical (nonmedical) regression fixture verifies transport of
+  final result records larger than 64 KiB through IPC.
 - HTTP handling distinguishes 400 validation, 409 busy, 413 size, 502 source and
   sanitized 500 errors. No internal paths/stacks are returned for unexpected errors.
 - A test exposed a deletion race just after worker completion. The API now checks
@@ -73,6 +75,14 @@ Public **application** deployment has not been performed. Publishing source to
 GitHub is not the same as verifying public frontend/backend URLs or persistence.
 See the live Actions page for hosted workflow results; local test success alone
 does not prove successful hosted execution.
+
+The first hosted Linux run exposed a real worker-IPC race: a large final record
+could be lost when the child disconnected without waiting for its send callback,
+and the parent treated process exit as a missing result before channel drainage.
+The worker now awaits terminal-message transmission, and the parent waits for
+channel close before declaring a missing result. Regression tests cover both
+event ordering and real large-result transport. The fix is being reverified in
+hosted CI; the initial failed run is retained in Actions history.
 
 ## Example measured experiment
 
