@@ -19,9 +19,9 @@ release**, not a clinically validated or production-certified medical service.
 | Shared holdout and fold-local five-fold evaluation | Implemented; split disjointness and coverage tested |
 | Explanations, trained feature journey, fixed-model noise sweeps | Exact linear log-odds SHAP for logistic; other explanations explicitly not SHAP |
 | CSV / JSON / printable research reports | Implemented; real CSV download tested in Chromium |
-| GitHub Actions | Workflow prepared; hosted execution pending repository push |
+| GitHub Actions | Workflow published and triggered; live results at https://github.com/reshmask123/qubit-health/actions |
 | Vercel / Render | Configurations prepared; not provisioned |
-| GitHub remote and public URLs | Existing `reshmask123/qubit-health` connected with owner authorization; push pending browser authentication. App not publicly deployed. |
+| GitHub remote and public URLs | Existing `reshmask123/qubit-health` reused, pushed normally to `main`, and public repository contents/commit verified. App not publicly deployed. |
 
 ## Verification
 
@@ -64,8 +64,15 @@ Checks have been run locally on Windows using portable Node 24.13.0:
   Keyboard focus styling, reduced-motion support and responsive browser tests
   are present; this is not a claim of a complete accessibility certification.
 
-Public deployments have **not** been verified. Local test success does not imply
-successful GitHub Actions execution, Linux hosting or a public service.
+The initial public GitHub push was verified at commit `67afe8c` with 63 published
+files. Local HEAD and the remote commit matched. README, screenshots and CI
+workflow were present, with zero forbidden local-data paths found in the
+published tree. Subsequent documentation-only commits update this handoff.
+
+Public **application** deployment has not been performed. Publishing source to
+GitHub is not the same as verifying public frontend/backend URLs or persistence.
+See the live Actions page for hosted workflow results; local test success alone
+does not prove successful hosted execution.
 
 ## Example measured experiment
 
@@ -115,11 +122,11 @@ npm.cmd run dev
 
 ## Unresolved / intentionally unavailable
 
-1. **GitHub authentication:** owner authorized pushing to the existing
-   https://github.com/reshmask123/qubit-health repository, which was verified
-   empty before connection. Browser authentication is pending; no push is
-   claimed yet. Tracked files and all local commits passed forbidden-path and
-   credential-pattern scans (these are checks, not a guarantee of perfect detection).
+1. **Cloud account access/approval:** GitHub publishing is complete using the
+   authorized existing repository, official browser authentication and a normal
+   non-force push. Hosting account access and separate deployment approval are
+   still required. Tracked files and all local commits passed forbidden-path and
+   credential-pattern scans (checks, not a guarantee of perfect detection).
 2. **Free-only deployment:** owner expressly prohibited paid hosting/storage.
    The prepared paid Render disk blueprint must not be applied. A free backend
    needs an approved remote database and tested async store adapter for durable
@@ -143,8 +150,8 @@ npm.cmd run dev
 
 ## Repository & deployment URLs
 
-- GitHub destination: https://github.com/reshmask123/qubit-health — authorized
-  and connected; push/remote content verification pending browser authentication.
+- Verified public GitHub repository: https://github.com/reshmask123/qubit-health
+- CI results: https://github.com/reshmask123/qubit-health/actions
 - Public frontend: **not deployed**.
 - Public backend: **not deployed**.
 

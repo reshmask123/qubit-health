@@ -1,5 +1,9 @@
 # QubitHealth
 
+Repository: https://github.com/reshmask123/qubit-health
+
+Quality checks: https://github.com/reshmask123/qubit-health/actions
+
 **Hybrid Quantum-Classical Machine Learning Platform for Early Disease Detection Research**
 
 A functional JavaScript/TypeScript biomedical benchmark workbench. Compare

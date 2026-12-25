@@ -30,8 +30,10 @@ npm.cmd run dev
 The owner authorized connecting and pushing `main` to
 https://github.com/reshmask123/qubit-health. The existing public repository was
 verified empty before connecting it as `origin`; no duplicate was created.
-Publishing requires completion of the official GitHub CLI browser authentication
-flow. Check the implementation report for the latest push/verification status.
+Official GitHub CLI browser authentication completed as `reshmask123`, including
+workflow permission. A normal, non-force push to `main` succeeded; the public
+repository and matching commit were verified. Check the implementation report
+and Actions page for CI verification status.
 Local generated commits use the clearly identified build-agent identity, not an
 invented owner identity. Do not force-push or replace history.
 
@@ -40,21 +42,20 @@ in the official browser flow:
 
 ```sh
 gh auth login --hostname github.com --git-protocol https --web
+gh auth refresh --hostname github.com --scopes workflow
 gh auth status
 ```
 
 Never paste a password or token into chat, source or `.env` committed to Git.
-After confirming the owner, visibility and authorization:
+This project's existing `origin` is already connected. For subsequent authorized
+updates, inspect it and push normally:
 
 ```sh
-# Only if a matching repository does not already exist:
-gh repo create OWNER/QubitHealth --public --source=. --remote=origin
 git remote -v
-git push -u origin main
+git push origin main
 ```
 
-For an existing repository, inspect it and confirm its URL/history first. Add its
-confirmed remote rather than creating a duplicate. Configure branch protection
+Do not create a duplicate repository or rewrite history. Configure branch protection
 to require the `verify` CI job. Local passing checks are not proof that hosted
 GitHub Actions has run; verify the first workflow run after pushing.
 
