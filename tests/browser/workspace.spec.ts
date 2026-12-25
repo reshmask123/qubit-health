@@ -54,7 +54,7 @@ test('workbench surfaces real backend validation errors', async ({page}) => {
   await expect(page.getByRole('alert')).toContainText('samples');
   await expect(page.getByRole('button',{name:'Run comparative experiment'})).toBeEnabled();
 });
-test('real WDBC: six-model training, analysis, sample explanation, exports and rerun configuration', async ({page}) => {
+test('real WDBC: seven-model training, trained journey, sample explanation, exports and rerun configuration', async ({page}) => {
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/datasets');
   await expect(page.getByRole('heading',{name:'Dataset provenance'})).toBeVisible({timeout:60000});
@@ -63,28 +63,34 @@ test('real WDBC: six-model training, analysis, sample explanation, exports and r
   await page.getByRole('spinbutton',{name:'Sample budget (40–300)'}).fill('80');
   await page.getByRole('spinbutton',{name:'Training epochs',exact:true}).fill('2');
   await page.getByRole('spinbutton',{name:'Random seed',exact:true}).fill('123');
-  for(const text of ['RBF support vector machine','Random forest','Variational quantum classifier'])await page.getByRole('checkbox',{name:new RegExp(text)}).check();
+  for(const text of ['RBF support vector machine','Random forest','Gradient boosted trees','Variational quantum classifier'])await page.getByRole('checkbox',{name:new RegExp(text)}).check();
   await page.getByRole('button',{name:'Run comparative experiment'}).click();
   await expect(page.getByText('Experiment complete',{exact:true})).toBeVisible({timeout:60000});
   await page.getByRole('link',{name:'Inspect measured results'}).click();
   await expect(page.getByRole('heading',{name:'Performance inspector'})).toBeVisible();
-  await expect(page.locator('table').first().locator('tbody tr')).toHaveCount(6);
+  await expect(page.locator('table').first().locator('tbody tr')).toHaveCount(7);
   if(process.env.CAPTURE_DOCS==='1'){
     await mkdir('docs/screenshots',{recursive:true});
     await page.setViewportSize({width:1440,height:1000});await page.evaluate(()=>window.scrollTo(0,0));
     await page.screenshot({path:'docs/screenshots/analysis.png'});
   }
   await expect(page.getByRole('heading',{name:'Fixed-model noise robustness'})).toBeVisible();
+  await page.getByRole('combobox',{name:'Journey model'}).selectOption('hybrid');
+  await page.getByRole('button',{name:'Quantum encoding',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Feature journey'}).locator('.numeric-view').first()).toContainText('Trained tanh neural encoder');
+  await page.getByRole('button',{name:'Classical output layer',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Feature journey'}).locator('.numeric-view').first()).toContainText('classicalSkipFeatures');
   await page.getByRole('link',{name:'Research demonstration',exact:true}).click();
   await page.getByRole('button',{name:'Inspect sample',exact:true}).click();
-  await expect(page.locator('table').first().locator('tbody tr')).toHaveCount(6);
+  await expect(page.locator('table').first().locator('tbody tr')).toHaveCount(7);
   await expect(page.getByRole('heading',{name:'Feature replacement effects'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Exact linear SHAP · logistic log-odds'})).toBeVisible();
   await page.getByRole('link',{name:'Research reports',exact:true}).click();
   const downloaded=page.waitForEvent('download');
   await page.getByRole('button',{name:'CSV',exact:true}).click();
   const download=await downloaded;
   const contents=await readFile((await download.path())!,'utf8');
-  expect(contents).toContain('accuracy');expect(contents.split('\r\n')).toHaveLength(7);
+  expect(contents).toContain('accuracy');expect(contents).toContain('boosting');expect(contents.split('\r\n')).toHaveLength(8);
   await page.getByRole('link',{name:'Experiment history',exact:true}).click();
   await page.getByRole('link',{name:'Re-run',exact:true}).first().click();
   await expect(page.getByRole('spinbutton',{name:'Random seed'})).toHaveValue('123');

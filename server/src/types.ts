@@ -2,7 +2,7 @@ export type Dataset = {
   id: string; name: string; version: string; source: string; license: string;
   features: string[]; X: (number | null)[][]; y: number[]; labels: string[];
 };
-export type ModelName = 'logistic' | 'svm' | 'forest' | 'quantum-kernel' | 'vqc' | 'hybrid';
+export type ModelName = 'logistic' | 'svm' | 'forest' | 'boosting' | 'quantum-kernel' | 'vqc' | 'hybrid';
 export type Config = {
   datasetId: string; seed: number; samples: number; testFraction: number;
   features: number; pca: number; qubits: number; layers: number; epochs: number;

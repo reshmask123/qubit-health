@@ -3,15 +3,20 @@ import { folds, mean, random, shuffle, stratified } from '../utils.js';
 import { Preprocessor } from '../datasets/processing.js';
 import { forest, logistic, svm } from '../ml/classical.js';
 import { variational } from '../ml/quantum.js';
+import { boosting } from '../ml/boosting.js';
 import { evaluate } from '../evaluation/metrics.js';
-import { circuit, encodeAngles, simulate, counters, resetCounters } from '../quantum/simulator.js';
+import { counters, resetCounters } from '../quantum/simulator.js';
 import { permutationImportance, sampleEffects } from '../explainability/perturbation.js';
+import { modelJourney } from './journey.js';
+import { linearShap } from '../explainability/linear-shap.js';
 
 export async function train(name: ModelName, X: number[][], y: number[], config: Config): Promise<Predictor> {
   if (name === 'logistic') return logistic(X, y, config);
   if (name === 'svm' || name === 'quantum-kernel') return svm(X, y, config, name === 'quantum-kernel');
   if (name === 'forest') return forest(X, y, config);
-  return variational(X, y, config, name === 'hybrid');
+  if (name === 'boosting') return boosting(X, y, config);
+  if (name === 'vqc' || name === 'hybrid') return variational(X, y, config, name === 'hybrid');
+  throw new Error(`Unavailable model: ${String(name)}`);
 }
 export async function benchmark(d: Dataset, cfg: Config, progress: (text: string, fraction: number) => void) {
   const started = performance.now(), rng = random(cfg.seed);
@@ -51,6 +56,15 @@ export async function benchmark(d: Dataset, cfg: Config, progress: (text: string
     const metrics = evaluate(testY, probabilities);
     const importance = permutationImportance(d, testX, testY, pp, model, metrics.accuracy, cfg.seed + 200);
     const samples = sampleEffects(d, testX, testY, split.test.map(i => ids[i]), pp, model, probabilities);
+    let linearShapImportance: { feature: string; meanAbsoluteContribution: number }[] | null = null;
+    if (name === 'logistic') {
+      const featureNames = pp.components.length ? pp.components.map((_, i) => `PC${i + 1}`) : pp.selected.map(j => d.features[j]);
+      const shap = linearShap(test, transformed, model.details.weights as number[], model.details.bias as number, featureNames);
+      samples.forEach((sample, i) => { Object.assign(sample, { linearShap: shap[i] }); });
+      linearShapImportance = featureNames.map((feature, j) => ({
+        feature, meanAbsoluteContribution: mean(shap.map(s => Math.abs(s.values[j].contribution))),
+      }));
+    }
     const cvMean = mean(cv.map(v => v.accuracy)), cvStd = Math.sqrt(mean(cv.map(v => (v.accuracy - cvMean) ** 2)));
     const noiseRobustness = model.predictAtNoise ? [0,0.05,0.1,0.2,0.4,0.8,1].map(noise => {
       const scores = model.predictAtNoise!(test, noise);
@@ -58,12 +72,13 @@ export async function benchmark(d: Dataset, cfg: Config, progress: (text: string
       return { noise, accuracy: metric.accuracy, auc: metric.auc, sensitivity: metric.sensitivity,
         meanProbabilityChange: mean(scores.map((v, i) => Math.abs(v - probabilities[i]))) };
     }) : null;
-    results.push({ name, metrics, trainingMs, inferenceMs, cv, cvMean, cvStd, importance, samples, noiseRobustness, details: model.details,
+    const featureJourney = modelJourney(name, test[0], model, cfg);
+    results.push({ name, metrics, trainingMs, inferenceMs, cv, cvMean, cvStd, importance, samples, linearShapImportance, noiseRobustness, details: model.details, featureJourney,
       cost: { stateVectorAmplitudes: name.includes('quantum') || name === 'vqc' || name === 'hybrid' ? 2 ** cfg.qubits : 0,
         ...counters(),
         note: 'Measured local wall-clock time, not a hardware speedup or energy estimate.' } });
   }
-  const baseline = results.find(r => r.name === 'logistic') ?? results.find(r => ['svm','forest'].includes(r.name));
+  const baseline = results.find(r => r.name === 'logistic') ?? results.find(r => ['svm','forest','boosting'].includes(r.name));
   const advantage = results.filter(r => ['quantum-kernel','vqc','hybrid'].includes(r.name)).map(r => {
     const delta = baseline ? r.metrics.accuracy - baseline.metrics.accuracy : null;
     return { model: r.name, baseline: baseline?.name ?? null, accuracyDelta: delta,
@@ -71,20 +86,18 @@ export async function benchmark(d: Dataset, cfg: Config, progress: (text: string
       conclusion: delta === null ? 'No classical baseline selected.' : Math.abs(delta) < 0.01 ? 'Similar holdout accuracy (within 1 percentage point).'
         : delta > 0 ? 'Higher holdout accuracy in this experiment only; not proof of quantum advantage.' : 'Lower holdout accuracy than the classical baseline.' };
   });
-  const angles = encodeAngles(test[0], cfg.qubits);
-  const exampleCircuit = circuit(cfg.qubits, angles, Array(cfg.qubits * 2 * cfg.layers).fill(0), cfg.layers);
   return { config: cfg, dataset: { id: d.id, name: d.name, version: d.version, features: d.features, labels: d.labels, source: d.source },
     split: { training: split.train.map(i => ids[i]), test: split.test.map(i => ids[i]), sampled: ids, cvFolds: cvFolds.map(f => f.map(i => ids[split.train[i]])) },
     preprocessing: pp.describe(), results, advantage, durationMs: performance.now() - started,
     journey: { sampleIndex: ids[split.test[0]], raw: testX[0], imputed: testX[0].map((v, j) => v ?? pp.means[j]),
       standardized: testX[0].map((v, j) => ((v ?? pp.means[j]) - pp.means[j]) / pp.scales[j]),
-      selected: pp.selected, transformed: test[0], angles,
-      measurement: simulate(cfg.qubits, exampleCircuit, cfg.noise), circuit: exampleCircuit,
-      note: 'Illustrative fixed encoding circuit for the first holdout sample. Trained variational parameters are stored separately per model.' },
+      selected: pp.selected, selectedFeatureNames: pp.selected.map(j => d.features[j]),
+      selectedValues: pp.selected.map(j => ((testX[0][j] ?? pp.means[j]) - pp.means[j]) / pp.scales[j]),
+      transformed: test[0], note: 'Shared training-fitted data transformation; each result contains its own actual trained featureJourney.' },
     limitations: ['Research use only; not a medical device or diagnosis.',
       'Five-fold CV runs within the training split; the shared holdout is evaluated separately. No hyperparameter search or nested CV.',
       'Continuous encoding is also used for integer-coded categorical features. No stage-specific early-detection claims are supported.',
-      'Probability estimates are not clinically calibrated. Permutation importance uses one deterministic repeat; baseline perturbations are not SHAP and are not additive.',
+      'Probability estimates are not clinically calibrated. Exact linear SHAP is available only for logistic log-odds; baseline replacement effects for other pathways are not SHAP and are not additive. Permutation importance uses one seeded repeat.',
       'Single seeded split, limited sample budget and simulated circuits cannot establish quantum or clinical advantage. Timings depend on host and warm-up.',
       'Noise is a single global depolarizing channel, not a realistic hardware error model.'] };
 }

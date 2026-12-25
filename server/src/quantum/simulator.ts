@@ -1,18 +1,19 @@
 import type { Gate } from '../types.js';
+import { InputError } from '../middleware/errors.js';
 export type State = { re: number[]; im: number[] };
 let evaluations = 0, gateApplications = 0;
 export function resetCounters() { evaluations = 0; gateApplications = 0; }
 export function counters() { return { circuitEvaluations: evaluations, gateApplications }; }
 export function zeroState(qubits: number): State {
-  if (!Number.isInteger(qubits) || qubits < 1 || qubits > 6) throw new Error('Simulator supports 1–6 qubits.');
+  if (!Number.isInteger(qubits) || qubits < 1 || qubits > 6) throw new InputError('Simulator supports 1–6 qubits.');
   const re = Array(2 ** qubits).fill(0); re[0] = 1;
   return { re, im: Array(2 ** qubits).fill(0) };
 }
 export function applyGate(s: State, g: Gate, qubits: number) {
   gateApplications++;
-  if (!Number.isInteger(g.target) || g.target < 0 || g.target >= qubits) throw new Error('Gate target outside register.');
+  if (!Number.isInteger(g.target) || g.target < 0 || g.target >= qubits) throw new InputError('Gate target outside register.');
   if (g.type === 'CNOT') {
-    if (g.control === undefined || !Number.isInteger(g.control) || g.control < 0 || g.control >= qubits || g.control === g.target) throw new Error('CNOT needs distinct valid control and target.');
+    if (g.control === undefined || !Number.isInteger(g.control) || g.control < 0 || g.control >= qubits || g.control === g.target) throw new InputError('CNOT needs distinct valid control and target.');
     for (let i = 0; i < s.re.length; i++) if ((i & (1 << g.control)) && !(i & (1 << g.target))) {
       const j = i | (1 << g.target);
       [s.re[i], s.re[j]] = [s.re[j], s.re[i]]; [s.im[i], s.im[j]] = [s.im[j], s.im[i]];
@@ -20,6 +21,7 @@ export function applyGate(s: State, g: Gate, qubits: number) {
     return;
   }
   const a = g.angle ?? 0, c = Math.cos(a / 2), t = Math.sin(a / 2), h = Math.SQRT1_2;
+  if (!Number.isFinite(a)) throw new InputError('Gate angles must be finite.');
   for (let i = 0; i < s.re.length; i++) if (!(i & (1 << g.target))) {
     const j = i | (1 << g.target), ar = s.re[i], ai = s.im[i], br = s.re[j], bi = s.im[j];
     if (g.type === 'H') {
@@ -31,7 +33,7 @@ export function applyGate(s: State, g: Gate, qubits: number) {
     } else if (g.type === 'RZ') {
       s.re[i] = c * ar + t * ai; s.im[i] = c * ai - t * ar;
       s.re[j] = c * br - t * bi; s.im[j] = c * bi + t * br;
-    } else throw new Error('Unsupported gate.');
+    } else throw new InputError('Unsupported gate.');
   }
 }
 export function probabilities(s: State, noise = 0) {
@@ -43,7 +45,7 @@ export function expectations(s: State, q: number, noise = 0) {
 }
 export function simulate(q: number, gates: Gate[], noise = 0) {
   evaluations++;
-  if (noise < 0 || noise > 1) throw new Error('Noise must be in [0,1].');
+  if (!Number.isFinite(noise) || noise < 0 || noise > 1) throw new InputError('Noise must be finite and in [0,1].');
   const s = zeroState(q), last = Array(q).fill(0);
   for (const g of gates) {
     applyGate(s, g, q);

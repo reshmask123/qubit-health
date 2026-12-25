@@ -20,7 +20,7 @@ test('API: health, CORS, upload, preprocessing, simulation, jobs, explanations, 
     const unsafe=new FormData();unsafe.append('file',new Blob([csv]),'numerical-fixture.csv');unsafe.append('target','target');
     assert.equal((await fetch(base+'/datasets/upload',{method:'POST',body:unsafe})).status,400);
     const oversized=new FormData();oversized.append('file',new Blob(['0'.repeat(2*1024*1024+1)]),'oversized.csv');oversized.append('target','target');oversized.append('anonymized','true');
-    const sizeResponse=await fetch(base+'/datasets/upload',{method:'POST',body:oversized});assert.equal(sizeResponse.status,400);assert.match((await sizeResponse.json()).error,/2 MB/);
+    const sizeResponse=await fetch(base+'/datasets/upload',{method:'POST',body:oversized});assert.equal(sizeResponse.status,413);assert.match((await sizeResponse.json()).error,/2 MB/);
     const uploaded=await fetch(base+'/datasets/upload',{method:'POST',body:form});assert.equal(uploaded.status,201);const d=await uploaded.json();
     const prep=await post('/preprocess',{datasetId:d.id,features:2,pca:1});assert.equal(prep.status,200);assert.equal((await prep.json()).components.length,1);
     assert.equal((await post('/benchmark',{datasetId:d.id,models:['fake']})).status,400);
@@ -42,6 +42,10 @@ test('API: health, CORS, upload, preprocessing, simulation, jobs, explanations, 
     assert.equal((await fetch(base+`/experiments/${id}`,{method:'DELETE'})).status,204);
     assert.equal((await fetch(base+`/experiments/${id}`)).status,404);
     assert.equal((await fetch(base+'/does-not-exist')).status,404);
+    assert.equal((await fetch(base+'/datasets/does-not-exist')).status,404);
+    assert.equal((await post('/quantum/simulate',{qubits:2,gates:[{type:'CNOT',control:0,target:0}]})).status,400);
+    const malformed=await fetch(base+'/quantum/simulate',{method:'POST',headers:{'Content-Type':'application/json'},body:'{broken'});
+    assert.equal(malformed.status,400);assert.match((await malformed.json()).error,/Invalid JSON/);
   } finally {server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));store.close();}
 });
 test('API: shared workspace access key is enforced without protecting public health', async () => {
@@ -55,4 +59,15 @@ test('API: shared workspace access key is enforced without protecting public hea
     assert.equal((await fetch(base+'/datasets',{headers:{'X-Workspace-Key':'wrong'}})).status,401);
     assert.equal((await fetch(base+'/datasets',{headers:{'X-Workspace-Key':process.env.WORKSPACE_KEY}})).status,200);
   } finally {delete process.env.WORKSPACE_KEY;server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));store.close();}
+});
+test('API: unexpected internal errors return 500 without exposing private error details',async t=>{
+  const store=new Store(':memory:'),app=createApp(store),server=app.listen(0,'127.0.0.1');
+  await new Promise<void>(resolve=>server.once('listening',resolve));
+  t.mock.method(store,'dataset',()=>{throw new Error('private-storage-path-not-for-clients');});
+  t.mock.method(console,'error',()=>{});
+  try{
+    const response=await fetch(`http://127.0.0.1:${(server.address() as {port:number}).port}/api/datasets`);
+    assert.equal(response.status,500);
+    const body=await response.text();assert.doesNotMatch(body,/private-storage-path/);assert.match(body,/Unexpected server error/);
+  }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));store.close();}
 });

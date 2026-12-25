@@ -21,8 +21,14 @@ export async function download(path: string, filename: string) {
 }
 export const names: Record<string,string> = {
   logistic: 'Logistic regression', svm: 'RBF support vector machine', forest: 'Random forest',
+  boosting: 'Gradient boosted trees',
   'quantum-kernel': 'Quantum kernel SVM', vqc: 'Variational quantum classifier', hybrid: 'Hybrid neural–quantum',
 };
-export const colors = ['#087F8C','#102A43','#B16C35','#7564A8','#758D55','#B45362'];
+export const colors = ['#087F8C','#102A43','#B16C35','#697B36','#7564A8','#758D55','#B45362'];
+export const modelDescriptions: Record<string,string> = {
+  logistic: 'CLASSICAL · TensorFlow.js', svm: 'CLASSICAL · SMO solver', forest: 'CLASSICAL · Bootstrap CART',
+  boosting: 'CLASSICAL · Logistic Newton boosting', 'quantum-kernel': 'QUANTUM · Fidelity features',
+  vqc: 'QUANTUM · Parameter-shift learning', hybrid: 'HYBRID · Joint encoder + circuit',
+};
 export const pct = (v: number | null | undefined) => v == null ? '—' : `${(v * 100).toFixed(1)}%`;
 export const num = (v: number) => v?.toLocaleString(undefined, { maximumFractionDigits: 3 }) ?? '—';

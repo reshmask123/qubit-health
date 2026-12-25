@@ -36,6 +36,8 @@ test('PCA: dimension reduction, orthonormal eigenvectors and finite transforms',
   p.components.forEach(c => close(c.reduce((s,v) => s+v*v,0),1));
   close(p.components[0].reduce((s,v,i) => s+v*p.components[1][i],0),0);
   assert.equal(p.transform([[2,4,1]])[0].length,2);
+  p.fit([[1,2,1],[2,4,0],[3,6,1],[4,8,0]],[0,0,1,1],3,0);
+  assert.equal(p.components.length,0);assert.equal(p.transform([[2,4,1]])[0].length,3);
 });
 test('splits: deterministic, disjoint, stratified; folds cover training exactly once', () => {
   const y = Array.from({length:100},(_,i) => i%2), s = stratified(y,.25,42);

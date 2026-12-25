@@ -12,7 +12,7 @@ export const configSchema = z.object({
   learningRate: z.number().min(0.001).max(0.2).default(0.03),
   noise: z.number().min(0).max(1).default(0),
   trees: z.number().int().min(5).max(60).default(20),
-  models: z.array(z.enum(['logistic','svm','forest','quantum-kernel','vqc','hybrid'])).min(1).max(6)
+  models: z.array(z.enum(['logistic','svm','forest','boosting','quantum-kernel','vqc','hybrid'])).min(1).max(7)
     .refine(a => new Set(a).size === a.length, 'Choose each model once'),
 });
 export const simulationSchema = z.object({
