@@ -1,0 +1,29 @@
+{
+  "name": "qubithealth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w server\" \"npm run dev -w client\"",
+    "preview": "concurrently -k \"npm start -w server\" \"npm run preview -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "lint": "tsc --noEmit -p client && tsc --noEmit -p server",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.2.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
