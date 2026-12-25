@@ -19,7 +19,7 @@ release**, not a clinically validated or production-certified medical service.
 | Shared holdout and fold-local five-fold evaluation | Implemented; split disjointness and coverage tested |
 | Explanations, trained feature journey, fixed-model noise sweeps | Exact linear log-odds SHAP for logistic; other explanations explicitly not SHAP |
 | CSV / JSON / printable research reports | Implemented; real CSV download tested in Chromium |
-| GitHub Actions | Workflow published and triggered; live results at https://github.com/reshmask123/qubit-health/actions |
+| GitHub Actions | Hosted Linux quality gates passed for tested code commit `8108b47`; verified run linked below |
 | Vercel / Render | Configurations prepared; not provisioned |
 | GitHub remote and public URLs | Existing `reshmask123/qubit-health` reused, pushed normally to `main`, and public repository contents/commit verified. App not publicly deployed. |
 
@@ -81,8 +81,13 @@ could be lost when the child disconnected without waiting for its send callback,
 and the parent treated process exit as a missing result before channel drainage.
 The worker now awaits terminal-message transmission, and the parent waits for
 channel close before declaring a missing result. Regression tests cover both
-event ordering and real large-result transport. The fix is being reverified in
-hosted CI; the initial failed run is retained in Actions history.
+event ordering and real large-result transport. Hosted verification of the fix
+**passed** on code commit `8108b47`:
+https://github.com/reshmask123/qubit-health/actions/runs/51776406336.
+The initial failed run is retained in Actions history. The successful run
+installed dependencies, ran all 34 automated tests, built both applications,
+passed all five browser tests and completed the dependency audit. A subsequent
+documentation-only commit records this verified result.
 
 ## Example measured experiment
 
